@@ -1,10 +1,16 @@
 {
   "name": "afterdark-zombie-survival",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Self-contained six-wave zombie survival browser game",
+  "description": "Realistic 3D six-wave zombie survival browser game (Three.js, fully procedural assets)",
+  "license": "MIT",
   "scripts": {
+    "build": "esbuild src/game.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=dist/afterdark.js",
     "test": "node tests/smoke-test.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "three": "0.170.0"
   },
   "engines": {
     "node": ">=18"
