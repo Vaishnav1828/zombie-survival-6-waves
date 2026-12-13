@@ -38,7 +38,10 @@ export function createActorMaterials(Q) {
   ];
   const pants = [tex(T.clothTexture(S, rand, [.18, .24, .38], .3, "denim")), tex(T.clothTexture(S, rand, [.42, .38, .28], .4)), tex(T.clothTexture(S, rand, [.1, .1, .11], .2))];
   const camo = tex(T.clothTexture(S, rand, [.34, .38, .26], 0, "camo"));
-  return { skins, spitSkin, shirts, pants, camo, rand };
+  const bruteSkin = tex(T.skinTexture(S, rand, [.5, .44, .47], false));
+  const bossSkin = tex(T.skinTexture(S, rand, [.42, .3, .3], true));
+  const runnerSkin = tex(T.skinTexture(S, rand, [.7, .68, .64], false));
+  return { skins, spitSkin, bruteSkin, bossSkin, runnerSkin, shirts, pants, camo, rand };
 }
 
 // Builds the jointed rig. Root origin is between the feet.
@@ -73,13 +76,18 @@ function buildRig(o) {
 }
 
 export function buildZombie(type, lib) {
-  const r = lib.rand, ranged = type === "ranged";
-  const skin = new THREE.MeshStandardMaterial({ map: ranged ? lib.spitSkin : lib.skins[(r() * lib.skins.length) | 0], roughness: .72, metalness: 0, emissive: 0x000000 });
-  const shirt = new THREE.MeshStandardMaterial({ map: lib.shirts[(r() * lib.shirts.length) | 0], roughness: .95, emissive: 0x000000 });
-  const pants = new THREE.MeshStandardMaterial({ map: lib.pants[(r() * lib.pants.length) | 0], roughness: .95 });
+  const r = lib.rand, ranged = type === "ranged", runner = type === "runner", boss = type === "boss", heavy = type === "brute" || boss;
+  const skinMap = ranged ? lib.spitSkin : boss ? lib.bossSkin : heavy ? lib.bruteSkin : runner ? lib.runnerSkin : lib.skins[(r() * lib.skins.length) | 0];
+  const skin = new THREE.MeshStandardMaterial({ map: skinMap, roughness: .72, metalness: 0, emissive: 0x000000 });
+  // brutes are infected riot police: armour explains why they soak up bullets
+  const shirt = type === "brute" ? new THREE.MeshStandardMaterial({ color: 0x1b2433, roughness: .55, metalness: .25, emissive: 0x000000 })
+    : boss ? new THREE.MeshStandardMaterial({ map: skinMap, roughness: .7, emissive: 0x000000 })
+    : new THREE.MeshStandardMaterial({ map: lib.shirts[(r() * lib.shirts.length) | 0], roughness: .95, emissive: 0x000000 });
+  const pants = new THREE.MeshStandardMaterial({ map: lib.pants[heavy ? 2 : (r() * lib.pants.length) | 0], roughness: .95 });
   const shoes = new THREE.MeshStandardMaterial({ color: 0x1a1612, roughness: .8 });
-  const eye = new THREE.MeshBasicMaterial({ color: ranged ? new THREE.Color(.9, 2.6, .25) : new THREE.Color(2.2, 1.9, 1.1) });
-  const p = buildRig({ skin, shirt, pants, shoes, eye, sleeves: r() < .5 });
+  const eyeCol = ranged ? new THREE.Color(.9, 2.6, .25) : runner ? new THREE.Color(3.2, .35, .2) : heavy ? new THREE.Color(3.4, 1.3, .2) : new THREE.Color(2.2, 1.9, 1.1);
+  const eye = new THREE.MeshBasicMaterial({ color: eyeCol });
+  const p = buildRig({ skin, shirt, pants, shoes, eye, sleeves: type === "brute" || (!heavy && r() < .5) });
   p.mats = { skin, shirt };
   if (ranged) {
     // bloated toxic gut with glowing pustules
@@ -88,17 +96,47 @@ export function buildZombie(type, lib) {
     p.mats.sac = sac;
     for (let k = 0; k < 7; k++) {
       const a = r() * Math.PI * 1.4 - .7, y = .05 + r() * .32;
-      const m = mesh(p.spine, sphere(.025 + r() * .03, 8, 6), sac, Math.sin(a) * .27, y, .1 + Math.cos(a) * .25, false);
-      m.scale.setScalar(1);
+      mesh(p.spine, sphere(.025 + r() * .03, 8, 6), sac, Math.sin(a) * .27, y, .1 + Math.cos(a) * .25, false);
     }
     p.torso.scale.set(1.25, 1.05, .85);
     p.jaw.position.y = -.035; p.jaw.rotation.x = .35;
   }
+  if (runner) { p.torso.scale.set(1.02, 1, .6); for (const k of ["hipL", "hipR"]) p[k].scale.set(.85, 1.04, .85); }
+  if (heavy) {
+    p.torso.scale.set(1.6, 1.12, 1.08); p.shL.position.x = -.37; p.shR.position.x = .37;
+    p.shL.scale.set(1.55, 1.12, 1.55); p.shR.scale.set(1.55, 1.12, 1.55);
+    p.hipL.scale.set(1.35, 1, 1.35); p.hipR.scale.set(1.35, 1, 1.35); p.head.scale.setScalar(.92);
+    const bone = new THREE.MeshStandardMaterial({ color: 0xcfc2a8, roughness: .55 });
+    const spikeGeo = new THREE.ConeGeometry(.045, .2, 6);
+    for (let k = 0; k < (boss ? 9 : 4); k++) {
+      const m = new THREE.Mesh(spikeGeo, bone); m.position.set((r() - .5) * .35, .2 + r() * .4, -.2); m.rotation.x = -1.1 - r() * .4; m.rotation.z = (r() - .5) * .8; m.castShadow = true; p.spine.add(m);
+    }
+    if (type === "brute") {
+      const plate = new THREE.MeshStandardMaterial({ color: 0x10151f, roughness: .35, metalness: .6 });
+      mesh(p.spine, box(.62, .42, .4), plate, 0, .34, .02);
+      const helm = mesh(p.head, new THREE.SphereGeometry(.15, 14, 9, 0, Math.PI * 2, 0, Math.PI / 1.8), plate, 0, .13, 0); helm.scale.set(1, 1, 1.1);
+      const visor = mesh(p.head, box(.26, .1, .04), new THREE.MeshStandardMaterial({ color: 0x0c1418, roughness: .05, metalness: .3, transparent: true, opacity: .55, envMapIntensity: 2 }), 0, .12, .14, false);
+      visor.rotation.x = -.15;
+      const word = T.makeCanvas(128, 32), wc = word.getContext("2d"); wc.fillStyle = "#e8e2c8"; wc.font = "bold 22px Arial"; wc.textAlign = "center"; wc.fillText("POLICE", 64, 24);
+      const lbl = new THREE.Mesh(new THREE.PlaneGeometry(.36, .09), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(word), transparent: true, roughness: .8 }));
+      lbl.position.set(0, .4, -.205); lbl.rotation.y = Math.PI; p.spine.add(lbl);
+    }
+    if (boss) {
+      const magma = new THREE.MeshStandardMaterial({ color: 0x3a0a02, emissive: new THREE.Color(.9, .2, .03), roughness: .4 });
+      p.mats.sac = magma;
+      for (let k = 0; k < 16; k++) {
+        const host = [p.spine, p.spine, p.shL, p.shR, p.hipL][k % 5], m = new THREE.Mesh(sphere(.018 + r() * .025, 8, 6), magma);
+        m.position.set((r() - .5) * .4, host === p.spine ? .05 + r() * .5 : -.05 - r() * .3, (r() - .5) * .3 + (host === p.spine ? .12 : 0)); host.add(m);
+      }
+      p.jaw.scale.set(1.3, 1.5, 1.2); p.jaw.position.y = -.04;
+    }
+  }
   // hair tufts or bald patches
-  if (r() < .6) { const hair = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(.08, .3, .06 + r() * .1), roughness: .95 }); const hm = mesh(p.head, sphere(.128, 12, 8), hair, 0, .13, -.015); hm.scale.set(.95, .75, 1); }
-  p.root.scale.setScalar(ranged ? 1.06 : .93 + r() * .14);
+  if (!heavy && r() < .6) { const hair = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(.08, .3, .06 + r() * .1), roughness: .95 }); const hm = mesh(p.head, sphere(.128, 12, 8), hair, 0, .13, -.015); hm.scale.set(.95, .75, 1); }
+  p.root.scale.setScalar(boss ? 1.95 : heavy ? 1.32 : ranged ? 1.06 : runner ? .94 + r() * .06 : .93 + r() * .14);
+  p.baseScale = p.root.scale.x;
   // personality: every zombie moves a little differently
-  p.style = { lean: ranged ? .42 : .18 + r() * .25, tilt: (r() - .5) * .5, limp: r() < .4 ? (r() < .5 ? -1 : 1) : 0, armDrop: r() < .25 ? (r() < .5 ? "L" : "R") : null, seed: r() * 100, gait: .85 + r() * .3 };
+  p.style = { lean: ranged ? .42 : runner ? .55 : heavy ? .25 : .18 + r() * .25, tilt: heavy ? 0 : (r() - .5) * .5, limp: runner || heavy ? 0 : r() < .4 ? (r() < .5 ? -1 : 1) : 0, armDrop: runner || heavy ? null : r() < .25 ? (r() < .5 ? "L" : "R") : null, seed: r() * 100, gait: .85 + r() * .3 };
   return p;
 }
 
@@ -139,20 +177,31 @@ export function buildSoldier(lib) {
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export function animateZombie(e, dt, moving, now) {
-  const p = e.model, st = p.style, ranged = e.type === "ranged";
-  if (moving) e.walk += dt * (ranged ? 5.2 : 6.6) * st.gait * (e.speedNorm || 1);
+  const p = e.model, st = p.style, kind = e.type, ranged = kind === "ranged", runner = kind === "runner", heavy = kind === "brute" || kind === "boss";
+  const freq = ranged ? 5.2 : runner ? 9.5 : heavy ? 4.4 : 6.6;
+  if (moving) e.walk += dt * freq * st.gait * (e.speedNorm || 1);
   const w = e.walk, s = Math.sin(w), c = Math.cos(w), t = now + st.seed;
-  const ampL = st.limp === -1 ? .25 : .55, ampR = st.limp === 1 ? .25 : .55, mv = moving ? 1 : .15;
+  const amp = runner ? .85 : heavy ? .42 : .55;
+  const ampL = st.limp === -1 ? .25 : amp, ampR = st.limp === 1 ? .25 : amp, mv = moving ? 1 : .15;
   p.hipL.rotation.x = s * ampL * mv; p.hipR.rotation.x = -s * ampR * mv;
-  p.knL.rotation.x = Math.max(0, -c) * .9 * mv + .08; p.knR.rotation.x = Math.max(0, c) * .9 * mv + .08;
-  p.body.position.y = Math.abs(c) * .05 * mv - (st.limp ? Math.max(0, s * st.limp) * .05 : 0);
-  p.body.rotation.z = s * .07 * mv + st.tilt * .25 + Math.sin(t * .9) * .03;
-  const spit = e.spitAnim || 0;
-  p.spine.rotation.x = st.lean + Math.sin(w * .5) * .06 * mv + Math.sin(t * 1.3) * .03 - spit * .55 + (e.lunge || 0) * .35;
-  p.neck.rotation.set(.25 - spit * .5 + Math.sin(t * 2.1) * .08, Math.sin(t * .7) * .2, st.tilt + Math.sin(t * 1.7) * .1);
-  p.jaw.rotation.x = (ranged ? .3 : .1) + Math.max(0, Math.sin(t * 3.3)) * .25 + spit * .5;
-  const swipe = e.attack > 0 ? Math.sin(e.attack * 18) * .6 : 0;
-  if (!ranged) {
+  p.knL.rotation.x = Math.max(0, -c) * (runner ? 1.3 : .9) * mv + .08; p.knR.rotation.x = Math.max(0, c) * (runner ? 1.3 : .9) * mv + .08;
+  p.body.position.y = Math.abs(c) * (heavy ? .08 : .05) * mv - (st.limp ? Math.max(0, s * st.limp) * .05 : 0);
+  p.body.rotation.z = s * (heavy ? .1 : .07) * mv + st.tilt * .25 + Math.sin(t * .9) * .03;
+  const spit = e.spitAnim || 0, stag = e.stagger || 0, wind = e.windup || 0;
+  p.spine.rotation.x = st.lean + Math.sin(w * .5) * .06 * mv + Math.sin(t * 1.3) * .03 - spit * .55 + (e.charging ? .35 : 0) - stag * 1.1 - wind * .5;
+  p.neck.rotation.set(.25 - spit * .5 - wind * .6 + Math.sin(t * 2.1) * .08, Math.sin(t * .7) * .2, st.tilt + Math.sin(t * 1.7) * .1);
+  p.jaw.rotation.x = (ranged ? .3 : .1) + Math.max(0, Math.sin(t * 3.3)) * .25 + spit * .5 + wind * .7;
+  if (heavy) {
+    let arm = -.4 + s * .25 * mv;
+    if (e.attack > 0) { const k = 1 - e.attack / .8; arm = k < .55 ? lerp(-.4, -2.9, k / .55) : lerp(-2.9, -.35, (k - .55) / .45); }
+    p.shL.rotation.set(arm, 0, -.25 - wind * 1.1); p.shR.rotation.set(e.attack > 0 ? arm : -.4 - s * .25 * mv, 0, .25 + wind * 1.1);
+    p.elL.rotation.x = -.35; p.elR.rotation.x = -.35;
+  } else if (runner) {
+    const lunge = e.attack > 0 ? Math.sin(e.attack * 18) * .6 : 0;
+    p.shL.rotation.set(e.attack > 0 ? -1.4 + lunge : s * .9 * mv - .25, .1, -.1); p.shR.rotation.set(e.attack > 0 ? -1.3 - lunge : -s * .9 * mv - .25, -.1, .1);
+    p.elL.rotation.x = e.attack > 0 ? -.2 : -1.3; p.elR.rotation.x = e.attack > 0 ? -.2 : -1.3;
+  } else if (!ranged) {
+    const swipe = e.attack > 0 ? Math.sin(e.attack * 18) * .6 : 0;
     p.shL.rotation.set(st.armDrop === "L" ? .2 + s * .2 : -1.35 + Math.sin(t * 2.3) * .15 + swipe, .12 + swipe * .4, -.08);
     p.shR.rotation.set(st.armDrop === "R" ? .2 - s * .2 : -1.25 + Math.sin(t * 2.6 + 1) * .15 - swipe, -.12 + swipe * .4, .08);
     p.elL.rotation.x = st.armDrop === "L" ? -.1 : -.25; p.elR.rotation.x = st.armDrop === "R" ? -.1 : -.3;
@@ -160,7 +209,7 @@ export function animateZombie(e, dt, moving, now) {
     p.shL.rotation.set(-s * .35 * mv - spit * .8, 0, -.25); p.shR.rotation.set(s * .35 * mv - spit * .8, 0, .25);
     p.elL.rotation.x = -.4; p.elR.rotation.x = -.4;
   }
-  if (p.mats.sac) p.mats.sac.emissiveIntensity = 1 + spit * 6 + Math.sin(t * 4) * .4;
+  if (p.mats.sac) p.mats.sac.emissiveIntensity = 1 + spit * 6 + wind * 3 + Math.sin(t * 4) * .4;
   // hit flash
   const f = Math.max(0, e.flash) * 9;
   p.mats.skin.emissive.setRGB(f * .9, f * .15, f * .08); p.mats.shirt.emissive.setRGB(f * .5, f * .08, f * .05);
@@ -180,13 +229,18 @@ export function animateDeath(e, dt) {
   p.neck.rotation.z = lerp(p.neck.rotation.z, .6, dt * 4);
   p.mats.skin.emissive.setRGB(0, 0, 0); p.mats.shirt.emissive.setRGB(0, 0, 0);
   if (p.mats.sac) p.mats.sac.emissiveIntensity = Math.max(0, 1 - e.deadT * .5);
-  if (e.deadT > 3.6) p.root.position.y -= dt * .45; // sink into the street
-  return p.root.position.y < -.8;
+  // thrown by an explosion: ballistic flight until the body lands
+  if (e.fly) {
+    e.fvy -= 18 * dt; p.root.position.x += e.fvx * dt; p.root.position.z += e.fvz * dt; p.root.position.y += e.fvy * dt;
+    p.body.rotation.y += e.fspin * dt;
+    if (p.root.position.y <= 0) { p.root.position.y = 0; e.fly = false; }
+  } else if (e.deadT > 3.6) p.root.position.y -= dt * .45; // sink into the street
+  return p.root.position.y < -.8 * (p.baseScale || 1);
 }
 
 export function resetPose(p) {
-  for (const key of ["body", "spine", "neck", "shL", "shR", "elL", "elR", "hipL", "hipR", "knL", "knR"]) p[key].rotation.set(0, 0, 0);
-  p.body.position.set(0, 0, 0); p.root.position.y = 0;
+  for (const key of ["body", "hips", "spine", "neck", "shL", "shR", "elL", "elR", "hipL", "hipR", "knL", "knR"]) p[key].rotation.set(0, 0, 0);
+  p.body.position.set(0, 0, 0); p.root.position.y = 0; p.head.visible = true;
 }
 
 export function animateSoldier(p, pl, dt, now) {
@@ -212,4 +266,13 @@ export function animateSoldier(p, pl, dt, now) {
   p.shR.rotation.set(-1.15, -.1, 0); p.elR.rotation.x = -.5;
   if (armed) { p.shL.rotation.set(-1.25 - pl.recoil * .2, .55, 0); p.elL.rotation.x = -.45; p.shR.rotation.set(-1.0 - pl.recoil * .2, -.12, 0); p.elR.rotation.x = -.9; }
   else { p.shL.rotation.set(-s * .5 * pl.moveAmt + .05, 0, -.08); p.elL.rotation.x = -.25; }
+  p.hips.rotation.x = 0;
+  if (pl.shoveT > 0) { const k = pl.shoveT / .3; p.shL.rotation.set(-1.55, .3, 0); p.shR.rotation.set(-1.55, -.3, 0); p.elL.rotation.x = p.elR.rotation.x = -1.3 * k; p.spine.rotation.x = .3 * (1 - k); }
+  if (pl.throwT > 0) { const k = 1 - pl.throwT / .4; p.shR.rotation.set(lerp(-2.9, -.8, k), -.2, .2); p.elR.rotation.x = -.4 * (1 - k); p.spine.rotation.x = lerp(-.2, .3, k); }
+  if (pl.rollT > 0) {
+    const k = 1 - pl.rollT / .42;
+    p.hips.rotation.x = k * Math.PI * 2; p.body.position.y = -Math.sin(k * Math.PI) * .45;
+    p.knL.rotation.x = p.knR.rotation.x = 1.9; p.hipL.rotation.x = p.hipR.rotation.x = -1.4;
+    p.shL.rotation.set(-2, 0, 0); p.shR.rotation.set(-2, 0, 0); p.elL.rotation.x = p.elR.rotation.x = -1.4;
+  }
 }

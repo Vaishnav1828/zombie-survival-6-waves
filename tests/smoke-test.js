@@ -79,7 +79,14 @@ assert.ok(html.includes('id="movePad"') && html.includes('id="fireTouch"'), "Mob
 assert.ok(game.includes("touchMove.x") && game.includes("mobileAutoFire"), "Mobile touch input is not wired into the game loop");
 console.log("✓ Audio, persistent score, responsive styles and touch controls are present");
 
-// 9. 3D renderer
+// 9. v3 gameplay systems
+for (const type of ["chaser", "ranged", "runner", "brute", "boss"]) assert.ok(new RegExp("\\b" + type + ": \\{").test(game), "Missing enemy class tuning: " + type);
+for (const fn of ["function shove()", "function throwGrenade()", "function explode(", "function dropMedkit(", "function addScore(", "function drawRadar()", "function pollPad()", "function bossSlam()"]) assert.ok(game.includes(fn), "Missing gameplay system: " + fn);
+assert.ok(game.includes("intermission") && game.includes("pressed.roll"), "Wave intermission / dodge roll missing");
+for (const id of ["radar", "bossBar", "staminaBar", "grenades", "combo", "rollTouch", "nadeTouch", "settings", "volume"]) assert.ok(htmlIds.has(id), "Missing v3 UI element: " + id);
+console.log("✓ Runner, brute and boss classes, roll, shove, grenades, medkits, combos, radar, gamepad and settings are present");
+
+// 10. 3D renderer
 assert.ok(game.includes("new THREE.WebGLRenderer") && game.includes("EffectComposer"), "3D renderer / post-processing missing");
 console.log("✓ Three.js renderer with post-processing is wired");
 
