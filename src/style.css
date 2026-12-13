@@ -4,7 +4,7 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#141
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:12px}.brand{display:flex;align-items:center;gap:11px}
 .brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#ff626c,#ab2637);font-size:23px;box-shadow:0 8px 30px #ff475526}
 .brand h1{font-size:clamp(18px,3vw,25px);letter-spacing:-.7px;margin:0}.brand p{margin:3px 0 0;color:var(--muted);font-size:11px;letter-spacing:2px;text-transform:uppercase}.red{color:var(--red)}
-.top-actions{display:flex;align-items:center;gap:8px}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .sound-toggle,.tiny-pill{border:1px solid var(--line);background:#101722;color:#c8d5e4;border-radius:99px;padding:9px 13px;font-size:12px;cursor:pointer}.sound-toggle:hover{border-color:#60748c}
 .arena{position:relative;border:1px solid #2c3a4a;border-radius:16px;overflow:hidden;background:#05080c;box-shadow:0 30px 100px #000c,0 0 0 1px #0008 inset}
 canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;cursor:crosshair;touch-action:none;background:#05080c}
@@ -41,9 +41,9 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;cursor:crosshair;t
 .pickup-label{position:absolute;left:0;top:0;display:none;pointer-events:none;z-index:4;padding:5px 10px;border-radius:7px;background:#1b1307d0;border:1px solid #ffd16688;color:#ffe2a0;font-size:11px;font-weight:900;letter-spacing:1.2px;white-space:nowrap;box-shadow:0 0 18px #ff9a2a44}
 .pickup-arrow{position:absolute;left:0;top:0;display:none;pointer-events:none;z-index:4;color:#ffb347;font-size:26px;text-shadow:0 0 12px #ff8a00,0 0 2px #000}
 .popup{position:absolute;left:0;top:0;pointer-events:none;z-index:4;font-weight:950;font-size:15px;color:#fff;text-shadow:0 2px 8px #000,0 0 14px #ff5c6688;opacity:0;white-space:nowrap}
-.popup.gold{color:var(--gold);text-shadow:0 2px 8px #000,0 0 14px #ffae0088}.popup.toxic{color:#b8ff5c;text-shadow:0 2px 8px #000,0 0 14px #7cff0088}
+.popup.heal{color:#7dffb0;text-shadow:0 2px 8px #000,0 0 14px #2aff8a88}.popup.gold{color:var(--gold);text-shadow:0 2px 8px #000,0 0 14px #ffae0088}.popup.toxic{color:#b8ff5c;text-shadow:0 2px 8px #000,0 0 14px #7cff0088}
 @media(max-width:740px){body{padding:8px}#hud{padding:8px;gap:6px}.hud-left,.hud-right{gap:5px;flex-wrap:wrap}.hud-right{justify-content:flex-end}.stat{padding:5px 8px}.stat.health{min-width:96px}.stat .value{font-size:13px}.stat .label{font-size:8px;letter-spacing:.6px}canvas{aspect-ratio:3/4}.topbar{align-items:flex-start}.brand p{font-size:9px}.sound-toggle{padding:7px 9px;font-size:11px}.modal h2{letter-spacing:-1px}#bottomline{font-size:10px}#toast{top:26%;font-size:11px}}
-@media(max-width:420px){.brand-mark{width:36px;height:36px}.top-actions{flex-direction:column;align-items:flex-end}.hud-left .stat:nth-child(3){display:none}}
+@media(max-width:420px){.brand-mark{width:36px;height:36px}.top-actions{gap:5px;max-width:52%}.top-actions .sound-toggle{padding:6px 8px;font-size:10px}.brand h1{font-size:16px}.hud-left .stat:nth-child(3){display:none}}
 
 /* Touch controls for phones and tablets */
 .touch-controls{display:none;position:absolute;inset:0;z-index:6;pointer-events:none;user-select:none;-webkit-user-select:none}
@@ -59,6 +59,27 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;cursor:crosshair;t
 .touch-note{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:8px;letter-spacing:1px;color:#d4e0eb8a;white-space:nowrap;pointer-events:none}
 @media (pointer:coarse), (max-width:740px){.touch-controls{display:block}canvas{touch-action:none}body{padding:7px}.topbar{margin-bottom:8px}#hud{margin-bottom:7px}.stat .value{font-size:15px}.footnote{display:none}.help{font-size:10px}}
 @media(max-width:420px){.move-pad{width:104px;height:104px;left:5px;bottom:16px}.pad-base{inset:5px}.move-knob{width:40px;height:40px}.fire-touch{width:76px;height:76px;right:9px;bottom:21px}.touch-note{font-size:7px;bottom:4px;letter-spacing:.5px}}
+
+/* v3 additions: stamina, grenades, combo, radar, boss bar, banner, hint, settings, extra touch buttons */
+.bar-wrap.stamina{height:3px;margin-top:3px}#staminaBar{background:#66b9ff}
+.stat .sub{font-size:9px;font-weight:800;letter-spacing:1.2px;color:#c9b27a;margin-top:3px;white-space:nowrap}
+.stat .sub.combo{color:#ff9d5c;min-height:11px}.stat .sub.combo.hot{color:#ffd166;text-shadow:0 0 10px #ff8a00}
+#radar{position:absolute;right:14px;top:84px;width:120px;height:120px;border-radius:50%;pointer-events:none;opacity:.92}
+#bossBar{position:absolute;left:50%;top:84px;transform:translateX(-50%);width:min(460px,60%);display:none;z-index:4;pointer-events:none;text-align:center}
+#bossBar.show{display:block}.boss-name{font-size:11px;font-weight:950;letter-spacing:3px;color:#ffb199;text-shadow:0 0 12px #ff3b1f,0 1px 4px #000;margin-bottom:5px}
+.boss-track{height:8px;border-radius:9px;background:#1a0b0bcc;border:1px solid #ff5c4a66;overflow:hidden}#bossFill{height:100%;width:100%;background:linear-gradient(90deg,#ff3b1f,#ffb020);box-shadow:0 0 12px #ff5a1f;transition:width .15s}
+#banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;text-align:center;font-weight:950;letter-spacing:4px;font-size:clamp(18px,3.4vw,34px);color:#fff;text-shadow:0 0 24px #ff3b4a,0 3px 10px #000;opacity:0;transition:opacity .3s;white-space:pre-line}
+#banner.show{opacity:1}#banner small{display:block;font-size:12px;letter-spacing:2px;color:#ffd7a0;margin-top:8px}
+#hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:4;pointer-events:none;font-size:11px;font-weight:700;letter-spacing:1px;color:#dbe7f3;background:#05080cb8;border:1px solid #ffffff1c;border-radius:99px;padding:7px 14px;opacity:0;transition:opacity .4s;white-space:nowrap}
+#hint.show{opacity:1}
+.settings{position:absolute;right:0;top:56px;z-index:20;width:min(300px,92vw);padding:14px 16px;border-radius:14px;background:#0d141dee;border:1px solid #2c3a4a;box-shadow:0 20px 60px #000c;font-size:12px;color:#c8d5e4;backdrop-filter:blur(8px)}
+.settings label{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.settings label.check{flex-direction:row;align-items:center;gap:8px}
+.settings input[type=range]{width:100%;accent-color:#ff5966}.settings p{margin:4px 0 0;color:#8192a6;font-size:10px;line-height:1.6}
+#fpsMeter{color:#7dffb0;font-variant-numeric:tabular-nums;margin-right:8px}
+.mini-touch{position:absolute;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;width:58px;height:58px;border-radius:50%;border:1px solid #c9dcef80;background:radial-gradient(circle at 35% 30%,#3c5a76,#132232 78%);color:#e8f2fb;font-size:10px;font-weight:950;letter-spacing:1px;box-shadow:0 6px 18px #0009}
+.mini-touch:active{transform:scale(.94);filter:brightness(1.25)}.mini-touch.roll{right:clamp(120px,26vw,142px);bottom:clamp(26px,6vw,44px)}.mini-touch.nade{right:clamp(30px,7vw,48px);bottom:clamp(124px,28vw,146px);background:radial-gradient(circle at 35% 30%,#6d7a3a,#2a3114 78%)}
+@media(max-width:740px){#radar{width:78px;height:78px;top:124px;right:10px}#bossBar{top:118px;width:80%}#hint{display:none}}
+@media(max-width:420px){.mini-touch{width:50px;height:50px;font-size:9px}.mini-touch.roll{right:96px;bottom:26px}.mini-touch.nade{right:22px;bottom:108px}}
 
 /* Menus must sit above touch controls while the game is paused or at the start screen. */
 #overlay{z-index:7}

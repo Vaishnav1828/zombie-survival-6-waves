@@ -12,22 +12,32 @@
 <main id="app">
   <header class="topbar">
     <div class="brand"><div class="brand-mark">☣</div><div><h1>AFTERDARK <span class="red">/</span> SURVIVAL</h1><p>Last stand protocol · Sector 06</p></div></div>
-    <div class="top-actions"><button id="qualityToggle" class="sound-toggle" type="button" title="Switching reloads the page">◐ Graphics: HIGH</button><button id="soundToggle" class="sound-toggle" type="button" aria-pressed="true">♫ Sound: ON</button></div>
+    <div class="top-actions"><button id="settingsToggle" class="sound-toggle" type="button" aria-expanded="false">⚙ Settings</button><button id="qualityToggle" class="sound-toggle" type="button" title="Switching reloads the page">◐ Graphics: HIGH</button><button id="soundToggle" class="sound-toggle" type="button" aria-pressed="true">♫ Sound: ON</button></div>
   </header>
+  <div id="settings" class="settings" hidden>
+    <label>Master volume <input id="volume" type="range" min="0" max="100" value="80"></label>
+    <label class="check"><input id="shakeToggle" type="checkbox" checked> Screen shake</label>
+    <label class="check"><input id="fpsToggle" type="checkbox"> Show FPS</label>
+    <p>Gamepad: left stick move · right stick aim · RT fire · A roll · B shove · Y grenade · Start pause</p>
+  </div>
   <section class="arena" id="arena" aria-label="Zombie survival arena">
     <canvas id="game" aria-label="3D game view. Move with WASD or arrow keys, aim with the mouse, click to fire."></canvas>
     <section id="hud" aria-label="Game statistics">
       <div class="hud-left">
-        <div class="stat health"><div class="label">♥ Vitality</div><div class="value"><span id="hp">100</span><span class="max-hp"> / 100</span></div><div class="bar-wrap"><div class="bar" id="healthBar"></div></div></div>
-        <div class="stat weapon"><div class="label">⚒ Equipped</div><div class="value" id="weapon">UNARMED</div></div>
+        <div class="stat health"><div class="label">♥ Vitality</div><div class="value"><span id="hp">100</span><span class="max-hp"> / 100</span></div><div class="bar-wrap"><div class="bar" id="healthBar"></div></div><div class="bar-wrap stamina"><div class="bar" id="staminaBar"></div></div></div>
+        <div class="stat weapon"><div class="label">⚒ Equipped</div><div class="value" id="weapon">UNARMED</div><div class="sub" id="grenades">GRENADES ●●○</div></div>
         <div class="stat"><div class="label">⌛ Weapon timer</div><div class="value" id="timer">STANDBY</div></div>
       </div>
       <div class="hud-right">
         <div class="stat"><div class="label">☣ Wave</div><div class="value" id="wave">01 / 06</div></div>
-        <div class="stat"><div class="label">✦ Score</div><div class="value" id="score">00000</div></div>
+        <div class="stat"><div class="label">✦ Score</div><div class="value" id="score">00000</div><div class="sub combo" id="combo"></div></div>
         <div class="stat"><div class="label">♛ Best</div><div class="value" id="best">00000</div></div>
       </div>
+      <canvas id="radar" width="240" height="240" aria-label="Radar"></canvas>
     </section>
+    <div id="bossBar" aria-live="polite"><div class="boss-name">☠ THE ABOMINATION</div><div class="boss-track"><div id="bossFill"></div></div></div>
+    <div id="banner" aria-live="polite"></div>
+    <div id="hint"></div>
     <div id="crosshair" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div id="pickupLabel" class="pickup-label" aria-hidden="true"></div>
     <div id="pickupArrow" class="pickup-arrow" aria-hidden="true">➤</div>
@@ -36,14 +46,16 @@
         <span class="pad-label">MOVE</span><div class="pad-base"><div id="moveKnob" class="move-knob"></div></div>
       </div>
       <button id="fireTouch" class="fire-touch" type="button" aria-label="Hold to auto-aim and fire">FIRE <span>◎</span></button>
-      <div class="touch-note">DRAG TO MOVE · HOLD FIRE TO AUTO-AIM</div>
+      <button id="rollTouch" class="mini-touch roll" type="button" aria-label="Dodge roll">ROLL</button>
+      <button id="nadeTouch" class="mini-touch nade" type="button" aria-label="Throw grenade">NADE</button>
+      <div class="touch-note">DRAG TO MOVE · HOLD FIRE · UNARMED FIRE = SHOVE</div>
     </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="overlay">
-      <div class="modal"><div class="eyebrow">Emergency Broadcast // 06</div><h2 id="title">THE NIGHT<br><span>IS HUNGRY.</span></h2><p id="message">Six waves stand between you and sunrise. Timed weapon drops are your only advantage. Find them, fight smart, and do not get surrounded.</p><div class="feature-row"><span class="feature">6 escalating waves</span><span class="feature">2 enemy classes</span><span class="feature">Timed weapon drops</span></div><button id="start" class="main-btn" type="button">ENTER THE QUARANTINE</button><p class="help"><b>MOVE</b> <span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span> or arrows &nbsp; <b>AIM</b> mouse &nbsp; <b>FIRE</b> click / Space<br><b>PAUSE</b> <span class="keycap">P</span> &nbsp; <b>RESTART</b> <span class="keycap">R</span> &nbsp; On mobile: drag joystick + hold FIRE · Headphones recommended</p></div>
+      <div class="modal"><div class="eyebrow">Emergency Broadcast // 06</div><h2 id="title">THE NIGHT<br><span>IS HUNGRY.</span></h2><p id="message">Six waves stand between you and sunrise. Timed weapon drops are your only advantage. Find them, fight smart, and do not get surrounded.</p><div class="feature-row"><span class="feature">6 escalating waves</span><span class="feature">2 enemy classes</span><span class="feature">Timed weapon drops</span></div><button id="start" class="main-btn" type="button">ENTER THE QUARANTINE</button><p class="help"><b>MOVE</b> <span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span> &nbsp; <b>AIM</b> mouse &nbsp; <b>FIRE</b> click / Space &nbsp; <b>ROLL</b> <span class="keycap">Shift</span><br><b>SHOVE</b> <span class="keycap">F</span> / right-click &nbsp; <b>GRENADE</b> <span class="keycap">G</span> &nbsp; <b>PAUSE</b> <span class="keycap">P</span> &nbsp; <b>RESTART</b> <span class="keycap">R</span><br>Gamepad supported · On mobile: joystick + FIRE / ROLL / NADE · Headphones recommended</p></div>
     </div>
   </section>
-  <footer id="bottomline"><span class="live-hint" id="statusLine">OBJECTIVE: SURVIVE. ADAPT. ESCAPE.</span><span><span class="keycap">P</span> Pause <span class="keycap">R</span> Restart</span><span class="footnote">Real-time 3D (Three.js, MIT). Every texture, model and sound is generated in code — no downloads, no paid assets.</span></footer>
+  <footer id="bottomline"><span class="live-hint" id="statusLine">OBJECTIVE: SURVIVE. ADAPT. ESCAPE.</span><span><span id="fpsMeter"></span> <span class="keycap">P</span> Pause <span class="keycap">R</span> Restart</span><span class="footnote">Real-time 3D (Three.js, MIT). Every texture, model and sound is generated in code — no downloads, no paid assets.</span></footer>
 </main>
 <script src="dist/afterdark.js"></script>
 </body>

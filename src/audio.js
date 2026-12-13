@@ -1,7 +1,7 @@
 // Procedural sound design: every effect is synthesised with the Web Audio API.
 // No audio files, no downloads, no licences.
 export function createAudio() {
-  let ctx = null, master = null, dry = null, reverbSend = null, noiseBuf = null, enabled = true, ambience = null;
+  let ctx = null, master = null, dry = null, reverbSend = null, noiseBuf = null, enabled = true, ambience = null, volume = 1;
 
   function init() {
     if (ctx) { if (ctx.state === "suspended") ctx.resume(); return true; }
@@ -10,7 +10,7 @@ export function createAudio() {
     ctx = new AC();
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .2;
-    master = ctx.createGain(); master.gain.value = enabled ? .8 : 0;
+    master = ctx.createGain(); master.gain.value = enabled ? .8 * volume : 0;
     master.connect(comp); comp.connect(ctx.destination);
     dry = ctx.createGain(); dry.connect(master);
     // generated impulse response: a wet concrete street echo
@@ -126,6 +126,25 @@ export function createAudio() {
       case "gameover":
         tone({ freq: 110, end: 40, dur: 2.6, vol: .3, type: "sawtooth", attack: .05, wet: 1 }); tone({ freq: 116, end: 42, dur: 2.6, vol: .2, type: "sawtooth", wet: 1 });
         voice({ pitch: 140, end: 70, dur: 1.5, vol: .3, rough: .9, delay: .2 }); break;
+      case "explosion":
+        noise({ dur: 1.6, vol: 1.2 * v, freq: 1800, endFreq: 60, pan, wet: 1.2 }); noise({ dur: .12, vol: .9 * v, type: "highpass", freq: 1500, pan });
+        tone({ freq: 70, end: 24, dur: 1.1, vol: 1.1 * v, pan, wet: .6 }); tone({ freq: 120, end: 40, dur: .4, vol: .6 * v, type: "triangle", pan });
+        noise({ dur: 1.2, vol: .18 * v, type: "bandpass", freq: 3000, q: 2, delay: .15, pan, wet: .4 }); break;
+      case "thunder":
+        noise({ dur: 3.4, vol: .55 * v, freq: 260, endFreq: 45, wet: 1.2, pan }); noise({ dur: .35, vol: .35 * v, type: "bandpass", freq: 900, q: .8, pan, wet: 1 });
+        tone({ freq: 48, end: 28, dur: 2.5, vol: .35 * v, wet: .8 }); break;
+      case "roll": noise({ dur: .32, vol: .3, type: "bandpass", freq: 900, q: 1.5, endFreq: 300, wet: .1 }); noise({ dur: .08, vol: .3, freq: 300, delay: .3, wet: 0 }); break;
+      case "shove": noise({ dur: .18, vol: .35, type: "bandpass", freq: 1300, q: 2, endFreq: 500, wet: .1 }); tone({ freq: 130, end: 60, dur: .12, vol: .45, delay: .08, wet: .1 }); break;
+      case "headshot": noise({ dur: .12, vol: .6 * v, type: "bandpass", freq: 1500, q: 2, pan, wet: .2 }); tone({ freq: 300, end: 90, dur: .14, vol: .3 * v, type: "square", pan, wet: 0 }); noise({ dur: .3, vol: .3 * v, freq: 500, delay: .05, pan }); break;
+      case "heal": [523, 659, 784].forEach((f, i) => tone({ freq: f, dur: .25, vol: .09, type: "triangle", delay: i * .07, wet: .6 })); break;
+      case "pin": noise({ dur: .03, vol: .4, type: "bandpass", freq: 4200, q: 8 }); tone({ freq: 2200, end: 1800, dur: .08, vol: .06, type: "triangle", delay: .06 }); break;
+      case "bounce": tone({ freq: 900 + Math.random() * 300, end: 500, dur: .06, vol: .12 * v, type: "triangle", pan, wet: .2 }); break;
+      case "roar":
+        voice({ pitch: o.pitch || 75, end: (o.pitch || 75) * .6, dur: o.dur || 1.3, vol: .5 * v, pan, rough: 1, formants: [380, 820], wet: .8 }); tone({ freq: 45, end: 32, dur: 1.2, vol: .35 * v, pan, wet: .5 }); break;
+      case "slam": tone({ freq: 60, end: 22, dur: .8, vol: 1 * v, pan, wet: .8 }); noise({ dur: .6, vol: .7 * v, freq: 700, endFreq: 80, pan, wet: 1 }); break;
+      case "stomp": tone({ freq: 55, end: 30, dur: .2, vol: .35 * v, pan, wet: .2 }); break;
+      case "combo": tone({ freq: 500 + (o.level || 1) * 140, dur: .09, vol: .08, type: "square", wet: .3 }); break;
+      case "step": noise({ dur: .05, vol: .07, freq: 500, wet: 0, pan }); break;
       case "click": tone({ freq: 900, end: 600, dur: .04, vol: .08, wet: 0 }); break;
       case "toast": tone({ freq: 780, dur: .06, vol: .05, wet: .2 }); break;
     }
@@ -134,7 +153,8 @@ export function createAudio() {
   return {
     init, sfx, update,
     get enabled() { return enabled; },
-    setEnabled(on) { enabled = on; if (ctx && master) { if (on && ctx.state === "suspended") ctx.resume(); master.gain.setTargetAtTime(on ? .8 : 0, ctx.currentTime, .03); } },
+    setVolume(v) { volume = v; if (ctx && master) master.gain.setTargetAtTime(enabled ? .8 * volume : 0, ctx.currentTime, .03); },
+    setEnabled(on) { enabled = on; if (ctx && master) { if (on && ctx.state === "suspended") ctx.resume(); master.gain.setTargetAtTime(on ? .8 * volume : 0, ctx.currentTime, .03); } },
     available: () => !!(window.AudioContext || window.webkitAudioContext)
   };
 }
